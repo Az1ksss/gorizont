@@ -87,7 +87,14 @@ async function fetch2GisJson(endpoint, params, timeoutMs = 7500) {
     key: apiKey
   }).toString();
 
-  const urls = [`/api/2gis/${endpoint}?${qs}`];
+  const isLocalProxy =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+  const urls = [];
+  if (isLocalProxy) {
+    urls.push(`/api/2gis/${endpoint}?${qs}`);
+  }
   if (DIRECT_2GIS_ROUTES[endpoint]) {
     urls.push(`${DIRECT_2GIS_ROUTES[endpoint]}?${qs}`);
   }
