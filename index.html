@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Горизонт: поиск красивых мест планеты по вашему вайбу</title>
+  <meta name="description" content="Опишите своё настроение, свет или атмосферу. ИИ найдёт подходящие реальные места на Земле и покажет 1 или 2 живых кадра оттуда.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a class="brand-wordmark" href="#vibe-search" aria-label="Горизонт, на главную">Горизонт</a>
+      <nav class="site-nav" aria-label="Основная навигация">
+        <a class="nav-link" href="#results">Подборка</a>
+        <a class="nav-link" href="#collections">Коллекции</a>
+        <button class="nav-action" type="button" id="open-theme-btn">Тема</button>
+        <button class="nav-action" type="button" id="open-saved-btn">
+          <span class="nav-label-full">Сохранённые</span><span class="nav-label-short">Места</span> <span class="tabular-count" id="saved-count">(0)</span>
+        </button>
+        <button class="nav-action" type="button" id="open-ai-btn">
+          <span class="nav-label-full">ИИ-режим</span><span class="nav-label-short">ИИ</span>
+        </button>
+      </nav>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero-stage" id="vibe-search" aria-labelledby="hero-heading">
+      <div class="hero-backdrop" aria-hidden="true">
+        <img
+          src="assets/photos/hero-real.jpg"
+          alt=""
+          class="hero-image"
+          id="hero-image"
+          width="1280"
+          height="853"
+          fetchpriority="high"
+        >
+        <div class="hero-scrim"></div>
+      </div>
+
+      <div class="container hero-content">
+        <h1 class="hero-title" id="hero-heading">Найди место по своему вайбу</h1>
+        <p class="hero-subtitle">
+          Опиши настроение, свет или атмосферу. ИИ найдёт красивые точки в твоём городе, рядом по геолокации или по всему миру и покажет живые кадры.
+        </p>
+
+        <form class="vibe-composer" id="vibe-form" novalidate>
+          <div class="composer-loading-bar" id="composer-loading-bar" aria-hidden="true" hidden></div>
+          <div class="composer-scope-bar">
+            <div class="segmented-control" role="radiogroup" aria-label="Область поиска">
+              <input type="radio" name="search-scope" id="scope-city" value="city" checked>
+              <label for="scope-city">Город / регион</label>
+              <input type="radio" name="search-scope" id="scope-world" value="world">
+              <label for="scope-world">Весь мир</label>
+            </div>
+
+            <div class="city-controls" id="city-controls">
+              <label class="sr-only" for="city-input">Город или республика для поиска красивых мест</label>
+              <input
+                type="text"
+                id="city-input"
+                class="city-input"
+                list="popular-cities-list"
+                placeholder="Город или республика: Махачкала, Дагестан..."
+                autocomplete="off"
+              >
+              <datalist id="popular-cities-list"></datalist>
+
+              <button type="button" class="geo-locate-btn" id="geo-locate-btn">
+                <svg class="geo-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <circle cx="8" cy="8" r="2.5" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="M8 1.5V3.5M8 12.5V14.5M1.5 8H3.5M12.5 8H14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+                <span id="geo-btn-label">Моё местоположение</span>
+              </button>
+            </div>
+
+            <div class="world-controls" id="world-controls" hidden>
+              <label class="region-select-wrap" for="region-select">
+                <span class="sr-only">Регион поиска</span>
+                <select id="region-select" class="region-select" aria-label="Регион мира">
+                  <option value="all">Весь мир</option>
+                  <option value="europe">Европа</option>
+                  <option value="asia">Азия и Восток</option>
+                  <option value="north">Север и Россия</option>
+                  <option value="americas">Америка</option>
+                  <option value="africa">Африка</option>
+                  <option value="islands">Острова</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <label class="sr-only" for="vibe-input">Опишите ваш вайб или место, которое хочется увидеть</label>
+          <textarea
+            id="vibe-input"
+            class="vibe-textarea"
+            rows="2"
+            placeholder="Например: тихие каналы, старые уютные улочки у воды, тёплые вечерние фонари или зелёный парк без толпы"
+            required
+          ></textarea>
+
+          <div class="composer-bar">
+            <div class="composer-controls">
+              <div class="segmented-control" role="radiogroup" aria-label="Количество кадров для каждого места">
+                <input type="radio" name="shot-count" id="shots-all" value="all" checked>
+                <label for="shots-all">Все фото</label>
+                <input type="radio" name="shot-count" id="shots-2" value="2">
+                <label for="shots-2">2 кадра</label>
+                <input type="radio" name="shot-count" id="shots-1" value="1">
+                <label for="shots-1">1 кадр</label>
+              </div>
+              <span class="geo-status-text" id="geo-status-text" aria-live="polite"></span>
+            </div>
+
+            <button class="primary-btn" type="submit" id="search-submit-btn">Найти места</button>
+          </div>
+        </form>
+
+        <p class="vibe-prompts" id="vibe-prompts" aria-label="Примеры запросов"></p>
+        <p class="recent-searches" id="recent-searches" aria-label="Недавние запросы" hidden></p>
+      </div>
+    </section>
+
+    <section class="results-section" id="results" aria-labelledby="results-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title" id="results-heading">Места под ваш вайб</h2>
+          <p class="results-summary" id="results-summary" aria-live="polite">
+            Подбираем реальные локации и загружаем живые кадры...
+          </p>
+        </div>
+
+        <p class="inline-notice" id="engine-notice" hidden></p>
+
+        <div class="results-feed" id="results-feed" aria-live="polite"></div>
+
+        <div class="load-more-wrap" id="load-more-wrap" hidden>
+          <button type="button" class="secondary-btn" id="load-more-btn">Показать ещё места</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="collections-section" id="collections" aria-labelledby="collections-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title" id="collections-heading">Готовые настроения для старта</h2>
+          <p class="section-intro">
+            Выберите любую атмосферу, и ИИ сразу подберёт реальные локации мира с живыми фотографиями.
+          </p>
+        </div>
+
+        <div class="collections-grid" id="collections-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand-block">
+        <span class="footer-wordmark">Горизонт</span>
+        <p class="footer-note">
+          Места и рейтинги по городам и республикам России дополняются через 2ГИС API, живые фотографии загружаются через Wikimedia Commons и Wikipedia.
+        </p>
+      </div>
+      <div class="footer-links">
+        <a href="#vibe-search" class="footer-link">Новый запрос</a>
+        <a href="#collections" class="footer-link">Коллекции</a>
+        <button type="button" class="footer-link" id="footer-theme-btn">Настроить тему</button>
+        <button type="button" class="footer-link" id="footer-ai-btn">Подключить Gemini API</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Fullscreen Frame Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-backdrop" data-close-lightbox></div>
+    <div class="lightbox-frame">
+      <div class="lightbox-topbar">
+        <div class="lightbox-heading-group">
+          <h2 class="lightbox-title" id="lightbox-title"></h2>
+          <p class="lightbox-meta" id="lightbox-meta"></p>
+        </div>
+        <button type="button" class="icon-close-btn" id="lightbox-close" aria-label="Закрыть просмотр">Закрыть</button>
+      </div>
+      <div class="lightbox-media-wrap" id="lightbox-media-wrap">
+        <img id="lightbox-img" class="lightbox-img" src="" alt="">
+      </div>
+      <div class="lightbox-thumbs" id="lightbox-thumbs" role="tablist" aria-label="Выбор кадра" hidden></div>
+      <div class="lightbox-bottombar">
+        <p class="lightbox-caption" id="lightbox-caption"></p>
+        <div class="lightbox-actions">
+          <div class="lightbox-nav" id="lightbox-nav" hidden>
+            <button type="button" class="text-action-btn" id="lightbox-prev">Предыдущий</button>
+            <span class="lightbox-counter tabular-nums" id="lightbox-counter">1 / 1</span>
+            <button type="button" class="text-action-btn" id="lightbox-next">Следующий</button>
+          </div>
+          <a id="lightbox-maps-link" class="text-link" href="#" target="_blank" rel="noopener noreferrer">Открыть на карте</a>
+          <a id="lightbox-dgis-link" class="text-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Открыть в 2ГИС</a>
+          <a id="lightbox-source-link" class="text-link" href="#" target="_blank" rel="noopener noreferrer">Источник кадра</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Theme Presets & Custom Theme Studio Drawer -->
+  <div class="drawer" id="theme-drawer" role="dialog" aria-modal="true" aria-labelledby="theme-drawer-title" hidden>
+    <div class="drawer-backdrop" data-close-drawer="theme-drawer"></div>
+    <aside class="drawer-panel">
+      <div class="drawer-header">
+        <h2 class="drawer-title" id="theme-drawer-title">Оформление сайта</h2>
+        <button type="button" class="text-action-btn" data-close-drawer="theme-drawer">Закрыть</button>
+      </div>
+      <div class="drawer-body">
+        <section class="theme-block" aria-labelledby="theme-presets-heading">
+          <div class="theme-block-head">
+            <h3 class="theme-subheading" id="theme-presets-heading">Коллекция тем</h3>
+            <button type="button" class="text-action-btn" id="theme-random-btn">Случайная палитра</button>
+          </div>
+
+          <div class="segmented-control segmented-full" id="theme-filter-group" role="radiogroup" aria-label="Фильтр тем">
+            <input type="radio" name="theme-filter" id="tf-all" value="all" checked>
+            <label for="tf-all">Все</label>
+            <input type="radio" name="theme-filter" id="tf-light" value="light">
+            <label for="tf-light">Светлые</label>
+            <input type="radio" name="theme-filter" id="tf-dark" value="dark">
+            <label for="tf-dark">Тёмные</label>
+            <input type="radio" name="theme-filter" id="tf-user" value="user">
+            <label for="tf-user">Мои</label>
+          </div>
+
+          <div class="preset-grid" id="theme-preset-grid" role="radiogroup" aria-label="Готовые цветовые темы"></div>
+        </section>
+
+        <section class="theme-block theme-block-divider" aria-labelledby="theme-save-heading">
+          <h3 class="theme-subheading" id="theme-save-heading">Сохранить свою тему</h3>
+          <form class="save-theme-form" id="save-theme-form">
+            <label class="sr-only" for="custom-theme-name">Название своей темы</label>
+            <input
+              type="text"
+              id="custom-theme-name"
+              class="text-input compact-input"
+              maxlength="28"
+              placeholder="Например: Вечерний Каспий"
+              autocomplete="off"
+            >
+            <button type="submit" class="primary-btn compact-btn">Сохранить</button>
+          </form>
+        </section>
+
+        <section class="theme-block theme-block-divider" aria-labelledby="theme-custom-heading">
+          <div class="theme-block-head">
+            <h3 class="theme-subheading" id="theme-custom-heading">Кастомная настройка</h3>
+            <div class="theme-head-actions">
+              <button type="button" class="text-action-btn" id="theme-export-btn">Код темы</button>
+              <button type="button" class="text-action-btn" id="theme-import-btn">Импорт</button>
+              <button type="button" class="text-action-btn" id="theme-reset-btn">Сбросить</button>
+            </div>
+          </div>
+          <p class="field-hint">
+            Меняйте шрифты, любые цвета, затемнение обложки, скругление и мягкость теней в реальном времени.
+          </p>
+
+          <div class="field-group">
+            <span class="color-label">Шрифтовой стиль</span>
+            <div class="segmented-control segmented-full" role="radiogroup" aria-label="Шрифтовой стиль">
+              <input type="radio" name="font-pairing" id="font-unbounded" value="unbounded" checked>
+              <label for="font-unbounded">Уверенный</label>
+              <input type="radio" name="font-pairing" id="font-classic" value="classic">
+              <label for="font-classic">Классика</label>
+              <input type="radio" name="font-pairing" id="font-minimal" value="minimal">
+              <label for="font-minimal">Минимализм</label>
+            </div>
+          </div>
+
+          <div class="custom-color-list">
+            <label class="color-control-row" for="color-bg-page">
+              <span class="color-label">Фон страницы</span>
+              <span class="color-picker-wrap">
+                <span class="color-hex tabular-nums" id="hex-bg-page"></span>
+                <input type="color" id="color-bg-page" class="color-input" data-token="bgPage">
+              </span>
+            </label>
+
+            <label class="color-control-row" for="color-bg-surface">
+              <span class="color-label">Карточки и форма</span>
+              <span class="color-picker-wrap">
+                <span class="color-hex tabular-nums" id="hex-bg-surface"></span>
+                <input type="color" id="color-bg-surface" class="color-input" data-token="bgSurface">
+              </span>
+            </label>
+
+            <label class="color-control-row" for="color-bg-subtle">
+              <span class="color-label">Вторичные элементы</span>
+              <span class="color-picker-wrap">
+                <span class="color-hex tabular-nums" id="hex-bg-subtle"></span>
+                <input type="color" id="color-bg-subtle" class="color-input" data-token="bgSubtle">
+              </span>
+            </label>
+
+            <label class="color-control-row" for="color-text-primary">
+              <span class="color-label">Основной текст</span>
+              <span class="color-picker-wrap">
+                <span class="color-hex tabular-nums" id="hex-text-primary"></span>
+                <input type="color" id="color-text-primary" class="color-input" data-token="textPrimary">
+              </span>
+            </label>
+
+            <label class="color-control-row" for="color-text-muted">
+              <span class="color-label">Вторичный текст</span>
+              <span class="color-picker-wrap">
+                <span class="color-hex tabular-nums" id="hex-text-muted"></span>
+                <input type="color" id="color-text-muted" class="color-input" data-token="textMuted">
+              </span>
+            </label>
+
+            <label class="color-control-row" for="color-accent">
+              <span class="color-label">Акцент кнопок и ссылок</span>
+              <span class="color-picker-wrap">
+                <span class="color-hex tabular-nums" id="hex-accent"></span>
+                <input type="color" id="color-accent" class="color-input" data-token="accent">
+              </span>
+            </label>
+
+            <label class="color-control-row" for="color-bg-hero-ink">
+              <span class="color-label">Оттенок обложки</span>
+              <span class="color-picker-wrap">
+                <span class="color-hex tabular-nums" id="hex-bg-hero-ink"></span>
+                <input type="color" id="color-bg-hero-ink" class="color-input" data-token="bgHeroInk">
+              </span>
+            </label>
+          </div>
+
+          <div class="custom-range-list">
+            <label class="range-control-row" for="range-hero-scrim">
+              <span class="range-label-row">
+                <span class="color-label">Затемнение фото обложки</span>
+                <span class="color-hex tabular-nums" id="val-hero-scrim">56%</span>
+              </span>
+              <input type="range" id="range-hero-scrim" class="range-input" min="25" max="85" step="1" value="56">
+            </label>
+
+            <label class="range-control-row" for="range-radius-md">
+              <span class="range-label-row">
+                <span class="color-label">Скругление углов</span>
+                <span class="color-hex tabular-nums" id="val-radius-md">10 px</span>
+              </span>
+              <input type="range" id="range-radius-md" class="range-input" min="0" max="24" step="1" value="10">
+            </label>
+
+            <label class="range-control-row" for="range-shadow-strength">
+              <span class="range-label-row">
+                <span class="color-label">Глубина теней и объёма</span>
+                <span class="color-hex tabular-nums" id="val-shadow-strength">60%</span>
+              </span>
+              <input type="range" id="range-shadow-strength" class="range-input" min="0" max="100" step="2" value="60">
+            </label>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Saved Places Slide-Over Drawer -->
+  <div class="drawer" id="saved-drawer" role="dialog" aria-modal="true" aria-labelledby="saved-drawer-title" hidden>
+    <div class="drawer-backdrop" data-close-drawer="saved-drawer"></div>
+    <aside class="drawer-panel">
+      <div class="drawer-header">
+        <h2 class="drawer-title" id="saved-drawer-title">Сохранённые места</h2>
+        <button type="button" class="text-action-btn" data-close-drawer="saved-drawer">Закрыть</button>
+      </div>
+      <div class="drawer-body" id="saved-list"></div>
+    </aside>
+  </div>
+
+  <!-- AI Settings Slide-Over Drawer -->
+  <div class="drawer" id="ai-drawer" role="dialog" aria-modal="true" aria-labelledby="ai-drawer-title" hidden>
+    <div class="drawer-backdrop" data-close-drawer="ai-drawer"></div>
+    <aside class="drawer-panel">
+      <div class="drawer-header">
+        <h2 class="drawer-title" id="ai-drawer-title">Настройка ИИ-поиска</h2>
+        <button type="button" class="text-action-btn" data-close-drawer="ai-drawer">Закрыть</button>
+      </div>
+      <div class="drawer-body">
+        <p class="drawer-copy">
+          По умолчанию работает встроенный семантический ИИ в связке с 2ГИС API (поиск по всем городам и республикам России с проверкой границ и рейтингами) и живой загрузкой фотографий Wikimedia Commons.
+        </p>
+
+        <form id="ai-settings-form" class="settings-form">
+          <fieldset class="settings-fieldset">
+            <legend class="settings-label">Поиск мест через 2ГИС API</legend>
+            <label class="toggle-check-row" for="dgis-enabled-toggle">
+              <input type="checkbox" id="dgis-enabled-toggle" checked>
+              <span>Использовать 2ГИС для поиска по городам и республикам РФ</span>
+            </label>
+            <label for="dgis-key-input" class="settings-label">Ключ 2ГИС API</label>
+            <input
+              type="password"
+              id="dgis-key-input"
+              class="text-input"
+              placeholder="Введите ключ 2ГИС..."
+              autocomplete="off"
+              spellcheck="false"
+            >
+            <p class="field-hint">
+              Введите свой ключ 2ГИС API (можно получить на platform.2gis.ru). Ключ хранится локально в вашем браузере; запросы строго фильтруются по границам города или республики.
+            </p>
+          </fieldset>
+
+          <fieldset class="settings-fieldset theme-block-divider">
+            <legend class="settings-label">Движок ИИ-подбора</legend>
+            <div class="segmented-control segmented-full" role="radiogroup">
+              <input type="radio" name="ai-engine" id="engine-builtin" value="builtin" checked>
+              <label for="engine-builtin">Встроенный ИИ</label>
+              <input type="radio" name="ai-engine" id="engine-gemini" value="gemini">
+              <label for="engine-gemini">Gemini 2.5 Flash</label>
+            </div>
+          </fieldset>
+
+          <div class="field-group" id="gemini-key-group">
+            <label for="gemini-key-input" class="settings-label">Ключ Google Gemini API</label>
+            <input
+              type="password"
+              id="gemini-key-input"
+              class="text-input"
+              placeholder="AIza..."
+              autocomplete="off"
+              spellcheck="false"
+            >
+            <p class="field-hint">
+              Необязательно. Ключ сохраняется локально в вашем браузере и отправляется напрямую в Google AI API.
+            </p>
+          </div>
+
+          <button type="submit" class="primary-btn full-width-btn">Сохранить настройки</button>
+          <p class="settings-feedback" id="settings-feedback" aria-live="polite"></p>
+        </form>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Floating Back-to-Top Control & Smooth Toast Feedback -->
+  <button type="button" class="back-to-top-btn" id="back-to-top-btn" aria-label="Вернуться наверх" hidden>
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+      <path d="M9 14V4M9 4L4.5 8.5M9 4L13.5 8.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+
+  <div class="app-toast" id="app-toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

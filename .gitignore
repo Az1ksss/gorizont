@@ -1,0 +1,12 @@
+# Local practice report & personal artifacts
+report/
+
+# Local secrets & environment
+.env
+.env.local
+
+# OS & temporary files
+.DS_Store
+Thumbs.db
+*.tmp
+*.log
